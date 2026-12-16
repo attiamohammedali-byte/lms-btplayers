@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<extension>
+	<id>3c1f7a52-6a1e-4c55-9b7e-2f6db7e1b0a1</id>
+	<name>PLUGIN_BTPLAYERS</name>
+	<module>Plugins::BTPlayers::Plugin</module>
+	<version>1.0.0</version>
+	<description>PLUGIN_BTPLAYERS_DESC</description>
+	<creator>BTPlayers contributors</creator>
+	<category>hardware</category>
+	<defaultState>enabled</defaultState>
+	<optionsURL>plugins/BTPlayers/settings/basic.html</optionsURL>
+	<type>2</type>
+	<targetApplication>
+		<id>Lyrion Music Server</id>
+		<minVersion>8.0</minVersion>
+		<maxVersion>*</maxVersion>
+	</targetApplication>
+	<targetPlatform>Linux</targetPlatform>
+</extension>

@@ -1,0 +1,134 @@
+PLUGIN_BTPLAYERS
+	EN	Bluetooth Players
+
+PLUGIN_BTPLAYERS_DESC
+	EN	Pair Bluetooth speakers and headphones and use them as Squeezebox players. Runs a bundled squeezelite (x86_64, aarch64, armhf) for each device. Linux with BlueZ and BlueALSA or PulseAudio/PipeWire required.
+
+PLUGIN_BTPLAYERS_STATUS
+	EN	Bluetooth status
+
+PLUGIN_BTPLAYERS_STATUS_DESC
+	EN	What the plugin found on this machine. LMS needs access to BlueZ and the audio system: on Debian/Raspberry Pi OS add the server user to the bluetooth and audio groups (sudo usermod -aG bluetooth,audio squeezeboxserver) and restart LMS.
+
+PLUGIN_BTPLAYERS_CONTROLLER
+	EN	Controller
+
+PLUGIN_BTPLAYERS_REFRESH
+	EN	Refresh
+
+PLUGIN_BTPLAYERS_POWER_ON
+	EN	Power adapter on
+
+PLUGIN_BTPLAYERS_DEVICES
+	EN	Paired devices
+
+PLUGIN_BTPLAYERS_DEVICES_DESC
+	EN	Every enabled device gets its own squeezelite player. Leave the player name empty to use the Bluetooth name. The output field overrides the audio device for one speaker (use %MAC% for its address). Click Apply after changing names or checkboxes.
+
+PLUGIN_BTPLAYERS_ENABLED
+	EN	Player
+
+PLUGIN_BTPLAYERS_DEVICE
+	EN	Device
+
+PLUGIN_BTPLAYERS_STATE
+	EN	State
+
+PLUGIN_BTPLAYERS_PLAYERNAME
+	EN	Player name
+
+PLUGIN_BTPLAYERS_OUTPUT
+	EN	Output device
+
+PLUGIN_BTPLAYERS_DEFAULT
+	EN	default
+
+PLUGIN_BTPLAYERS_CONNECTED
+	EN	connected
+
+PLUGIN_BTPLAYERS_PAIRED
+	EN	paired, not connected
+
+PLUGIN_BTPLAYERS_NOTPAIRED
+	EN	not paired
+
+PLUGIN_BTPLAYERS_CONNECT
+	EN	Connect
+
+PLUGIN_BTPLAYERS_DISCONNECT
+	EN	Disconnect
+
+PLUGIN_BTPLAYERS_PAIR
+	EN	Pair
+
+PLUGIN_BTPLAYERS_REMOVE
+	EN	Forget
+
+PLUGIN_BTPLAYERS_REMOVE_CONFIRM
+	EN	Unpair this device and remove its player?
+
+PLUGIN_BTPLAYERS_NODEVICES
+	EN	No paired devices yet. Put your speaker in pairing mode and use Scan below.
+
+PLUGIN_BTPLAYERS_DISCOVER
+	EN	Add a device
+
+PLUGIN_BTPLAYERS_DISCOVER_DESC
+	EN	Put the speaker or headphones in pairing mode, click Scan (takes about 20 seconds), then Pair. Pairing also trusts and connects the device, and it becomes a player straight away.
+
+PLUGIN_BTPLAYERS_SCAN
+	EN	Scan
+
+PLUGIN_BTPLAYERS_WORKING
+	EN	Working
+
+PLUGIN_BTPLAYERS_LASTACTION
+	EN	Last Bluetooth action
+
+PLUGIN_BTPLAYERS_BACKEND
+	EN	Audio backend
+
+PLUGIN_BTPLAYERS_BACKEND_DESC
+	EN	How squeezelite reaches the speaker. BlueALSA suits headless servers (install bluez-alsa-utils). PulseAudio/PipeWire only works if LMS runs as the user owning that sound session. Custom uses the ALSA device below.
+
+PLUGIN_BTPLAYERS_CUSTOM
+	EN	Custom ALSA device
+
+PLUGIN_BTPLAYERS_TEMPLATE_DESC
+	EN	custom device, %MAC% is replaced by the Bluetooth address
+
+PLUGIN_BTPLAYERS_BEHAVIOUR
+	EN	Behaviour
+
+PLUGIN_BTPLAYERS_BEHAVIOUR_DESC
+	EN	With "keep players" on, the speakers stay in the player list while switched off, and pressing play connects them. Otherwise a player only appears while its device is connected.
+
+PLUGIN_BTPLAYERS_ALWAYSON
+	EN	Keep players listed while the device is disconnected (needs fixed sample rates below)
+
+PLUGIN_BTPLAYERS_AUTOCONNECT
+	EN	Connect the device when playback starts
+
+PLUGIN_BTPLAYERS_POWEROFF
+	EN	Disconnect the device when the player is switched off
+
+PLUGIN_BTPLAYERS_RECONNECT
+	EN	Try to reconnect every (0 = never)
+
+PLUGIN_BTPLAYERS_POLL
+	EN	Check status every
+
+PLUGIN_BTPLAYERS_SQUEEZELITE
+	EN	squeezelite options
+
+PLUGIN_BTPLAYERS_SQUEEZELITE_DESC
+	EN	Advanced. Rates other than those listed are resampled by squeezelite. ALSA params: buffer ms:periods:format:mmap (BlueALSA needs mmap 0). Player logs are written to the LMS log folder as btplayer-MAC.log.
+
+PLUGIN_BTPLAYERS_EXTRA
+	EN	Extra options
+
+PLUGIN_BTPLAYERS_BINARY
+	EN	squeezelite binary
+
+PLUGIN_BTPLAYERS_BUNDLED
+	EN	bundled (automatic)
