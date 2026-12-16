@@ -21,6 +21,33 @@ sudo systemctl restart lyrionmusicserver            # or logitechmediaserver on 
 
 On Raspberry Pi OS Bookworm with PipeWire, either choose the PulseAudio/PipeWire backend and run LMS as your desktop user, or switch to BlueALSA.
 
+## Docker (lmscommunity/lyrionmusicserver)
+
+BlueZ and BlueALSA run on the **host**. The container reaches them through the host's system D-Bus, and the bundled squeezelite plays through the BlueALSA ALSA plugin. No `/dev/snd` and no privileged mode are needed.
+
+1. On the host:
+   ```sh
+   sudo apt install bluez bluez-alsa-utils
+   sudo systemctl enable --now bluetooth bluealsa
+   getent group bluetooth | cut -d: -f3     # -> BT_GID
+   getent group audio | cut -d: -f3         # -> AUDIO_GID (usually 29)
+   ```
+2. Copy [`docker/custom-init.sh`](docker/custom-init.sh) into the folder you mount as `/config`. The image runs it as root at every start. It installs `bluetoothctl`, the BlueALSA ALSA plugin and `dbus-send` inside the container. It also gives the LMS user the host's bluetooth and audio group IDs, which is what the host's D-Bus checks.
+3. Add to your container ([full example](docker/docker-compose.yml)):
+   ```yaml
+       volumes:
+         - /run/dbus:/run/dbus:ro
+       environment:
+         - BT_GID=<host bluetooth gid>
+         - AUDIO_GID=29
+   ```
+   `group_add:` does **not** work for this, because the image's start script resets the groups. Use the env vars.
+4. Recreate the container, then install the plugin from the repository as below.
+
+If you'd rather change the host than the container, [`docker/lms-btplayers-dbus.conf`](docker/lms-btplayers-dbus.conf) grants the container's UID access instead. Instructions are inside the file.
+
+The plugin's settings page shows `container: yes` and checks bluetoothd and bluealsa over D-Bus, so you can see straight away whether the mount and groups are right.
+
 ## Install from the repository
 
 1. Repository URL: `https://raw.githubusercontent.com/attiamohammedali-byte/lms-btplayers/main/repo.xml`

@@ -1,0 +1,19 @@
+# Lyrion Music Server with Bluetooth Players
+# 1. On the host:  sudo apt install bluez bluez-alsa-utils
+#                  sudo systemctl enable --now bluetooth bluealsa
+# 2. Put custom-init.sh into ./config/ (the folder mounted at /config)
+# 3. Set BT_GID to the output of:  getent group bluetooth | cut -d: -f3
+services:
+  lms:
+    image: lmscommunity/lyrionmusicserver:stable
+    container_name: lms
+    restart: unless-stopped
+    network_mode: host            # or keep your existing ports: 9000, 9090, 3483 tcp+udp
+    volumes:
+      - ./config:/config:rw
+      - /path/to/music:/music:ro
+      - /run/dbus:/run/dbus:ro    # host system D-Bus -> BlueZ + BlueALSA
+    environment:
+      - HTTP_PORT=9000
+      - BT_GID=112                # <- your host's bluetooth gid
+      - AUDIO_GID=29              # host's audio gid (29 on Debian/Ubuntu/Raspberry Pi OS)

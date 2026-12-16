@@ -58,14 +58,45 @@ list_devices() {
 	done
 }
 
+SOCK=${DBUS_SYSTEM_BUS_ADDRESS#unix:path=}
+[ -n "$SOCK" ] || SOCK=/run/dbus/system_bus_socket
+
+# is a D-Bus name owned on the system bus? 0 yes, 1 no, 2 can't tell
+has_name() {
+	command -v dbus-send >/dev/null 2>&1 || return 2
+	[ -S "$SOCK" ] || return 2
+	r=$(dbus-send --system --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+		org.freedesktop.DBus.NameHasOwner "string:$1" 2>/dev/null) || return 2
+	echo "$r" | grep -q 'boolean true'
+}
+
+# service state: local process, or (in a container) a name on the host's system bus
+svc() {
+	label=$1 proc=$2 name=$3
+	if pgrep -x "$proc" >/dev/null 2>&1; then echo "DIAG|$label|running"; return; fi
+	has_name "$name"; rc=$?
+	if [ $rc -eq 0 ]; then echo "DIAG|$label|running (found on D-Bus)";
+	elif [ ! -S "$SOCK" ]; then echo "DIAG|$label|no D-Bus socket at $SOCK (in Docker: mount /run/dbus)";
+	elif [ $rc -eq 1 ]; then echo "DIAG|$label|not running";
+	else echo "DIAG|$label|unknown (install dbus-bin to check)"; fi
+}
+
 diag() {
-	echo "DIAG|user|$(id -un 2>/dev/null) ($(id -Gn 2>/dev/null))"
-	echo "DIAG|bluetoothctl|${BTCTL:-missing}"
+	echo "DIAG|user|$(id -un 2>/dev/null) uid=$(id -u) ($(id -Gn 2>/dev/null))"
+	if [ -f /.dockerenv ] || grep -qa 'docker\|containerd\|kubepods' /proc/1/cgroup 2>/dev/null; then echo "DIAG|container|yes"; fi
+	echo "DIAG|bluetoothctl|${BTCTL:-missing (install bluez)}"
 	if [ -n "$BTCTL" ]; then echo "DIAG|bluez|$("$BTCTL" --version 2>/dev/null | head -n1)"; fi
-	if pgrep -x bluetoothd >/dev/null 2>&1; then echo "DIAG|bluetoothd|running"; else echo "DIAG|bluetoothd|not running"; fi
-	if pgrep -f 'bluealsad?( |$)' >/dev/null 2>&1; then echo "DIAG|bluealsa|running";
-	elif command -v bluealsa >/dev/null 2>&1 || command -v bluealsad >/dev/null 2>&1; then echo "DIAG|bluealsa|installed, not running";
-	else echo "DIAG|bluealsa|not installed"; fi
+	svc bluetoothd bluetoothd org.bluez
+	svc bluealsa bluealsa org.bluealsa
+	plug=""
+	for f in /usr/lib/*/alsa-lib/libasound_module_pcm_bluealsa.so /usr/lib/alsa-lib/libasound_module_pcm_bluealsa.so; do
+		[ -e "$f" ] && plug=$f
+	done
+	if [ -n "$plug" ]; then
+		echo "DIAG|bluealsa ALSA plugin|installed"
+	else
+		echo "DIAG|bluealsa ALSA plugin|missing (install libasound2-plugin-bluez bluez-alsa-utils)"
+	fi
 	if pgrep -x pipewire >/dev/null 2>&1; then echo "DIAG|pipewire|running"; fi
 	if pgrep -x pulseaudio >/dev/null 2>&1; then echo "DIAG|pulseaudio|running"; fi
 }
