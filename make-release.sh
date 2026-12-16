@@ -28,7 +28,7 @@ cat > dist/repo.xml <<EOF
 		<plugin name="BTPlayers" version="$VERSION" minTarget="8.0" maxTarget="*" target="unix">
 			<title lang="EN">Bluetooth Players</title>
 			<desc lang="EN">Pair Bluetooth speakers and headphones from the LMS web UI and use each one as a Squeezebox player. Bundles self-contained squeezelite builds for x86_64, aarch64 and armhf (Raspberry Pi). Needs Linux with BlueZ plus BlueALSA or PulseAudio/PipeWire.</desc>
-			<changes lang="EN">1.0.1: Docker support - service checks over D-Bus, container diagnostics.</changes>
+			<changes lang="EN">1.0.2: clear D-Bus connection diagnostics (shows the actual error and likely cause).</changes>
 			<category>hardware</category>
 			<creator>BTPlayers contributors</creator>
 			<email></email>

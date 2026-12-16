@@ -61,29 +61,46 @@ list_devices() {
 SOCK=${DBUS_SYSTEM_BUS_ADDRESS#unix:path=}
 [ -n "$SOCK" ] || SOCK=/run/dbus/system_bus_socket
 
-# is a D-Bus name owned on the system bus? 0 yes, 1 no, 2 can't tell
-has_name() {
-	command -v dbus-send >/dev/null 2>&1 || return 2
-	[ -S "$SOCK" ] || return 2
-	r=$(dbus-send --system --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus \
-		org.freedesktop.DBus.NameHasOwner "string:$1" 2>/dev/null) || return 2
-	echo "$r" | grep -q 'boolean true'
+# connect to the system bus once and list the names on it.
+# BUS: ok | nosocket | notool | error   BUS_ERR: reason   NAMES: name list
+bus_check() {
+	NAMES=""; BUS_ERR=""
+	if [ ! -e "$SOCK" ]; then BUS=nosocket; BUS_ERR="no D-Bus socket at $SOCK"; return; fi
+	if ! command -v dbus-send >/dev/null 2>&1; then BUS=notool; BUS_ERR="dbus-send missing (install dbus-bin)"; return; fi
+	if out=$(dbus-send --system --print-reply --reply-timeout=3000 --dest=org.freedesktop.DBus \
+			/org/freedesktop/DBus org.freedesktop.DBus.ListNames 2>&1); then
+		BUS=ok; NAMES=$out
+	else
+		BUS=error; BUS_ERR=$(echo "$out" | head -n1 | sed 's/^Failed to open connection to "system" message bus: //')
+	fi
 }
 
 # service state: local process, or (in a container) a name on the host's system bus
 svc() {
 	label=$1 proc=$2 name=$3
 	if pgrep -x "$proc" >/dev/null 2>&1; then echo "DIAG|$label|running"; return; fi
-	has_name "$name"; rc=$?
-	if [ $rc -eq 0 ]; then echo "DIAG|$label|running (found on D-Bus)";
-	elif [ ! -S "$SOCK" ]; then echo "DIAG|$label|no D-Bus socket at $SOCK (in Docker: mount /run/dbus)";
-	elif [ $rc -eq 1 ]; then echo "DIAG|$label|not running";
-	else echo "DIAG|$label|unknown (install dbus-bin to check)"; fi
+	case $BUS in
+		ok) if echo "$NAMES" | grep -q "\"$name\""; then echo "DIAG|$label|running (found on D-Bus)"; else echo "DIAG|$label|not running (not on D-Bus)"; fi ;;
+		*)  echo "DIAG|$label|unknown - D-Bus not reachable" ;;
+	esac
 }
 
 diag() {
 	echo "DIAG|user|$(id -un 2>/dev/null) uid=$(id -u) ($(id -Gn 2>/dev/null))"
 	if [ -f /.dockerenv ] || grep -qa 'docker\|containerd\|kubepods' /proc/1/cgroup 2>/dev/null; then echo "DIAG|container|yes"; fi
+	bus_check
+	case $BUS in
+		ok)       echo "DIAG|dbus|connected ($SOCK)" ;;
+		nosocket) echo "DIAG|dbus|ERROR: $BUS_ERR - mount the host's /run/dbus into the container" ;;
+		notool)   echo "DIAG|dbus|$BUS_ERR" ;;
+		error)
+			hint=""
+			case "$BUS_ERR" in
+				*refused*)    hint=" - the socket is there but nothing answers: host dbus restarted after a file-only mount (mount the /run/dbus folder, not the socket file, and recreate the container) or Docker Desktop/VM-based Docker, which cannot share the host's D-Bus" ;;
+				*ermission*)  hint=" - blocked by SELinux/AppArmor: try security_opt label:disable (SELinux) or apparmor:unconfined" ;;
+			esac
+			echo "DIAG|dbus|ERROR: $BUS_ERR$hint" ;;
+	esac
 	echo "DIAG|bluetoothctl|${BTCTL:-missing (install bluez)}"
 	if [ -n "$BTCTL" ]; then echo "DIAG|bluez|$("$BTCTL" --version 2>/dev/null | head -n1)"; fi
 	svc bluetoothd bluetoothd org.bluez
@@ -111,8 +128,10 @@ case "$cmd" in
 		if echo "$show" | grep -q '^Controller'; then
 			powered=$(echo "$show" | sed -n 's/^[[:space:]]*Powered: //p' | head -n1)
 			echo "CTRL|$(echo "$show" | sed -n 's/^Controller \([0-9A-Fa-f:]*\).*/\1/p' | head -n1)|${powered:-unknown}"
+		elif [ "$BUS" != ok ] && [ "$BUS" != notool ]; then
+			echo "CTRL|none|D-Bus not reachable"
 		else
-			echo "CTRL|none|$(echo "$show" | head -n1)"
+			echo "CTRL|none|$(echo "$show" | grep -v '^dbus\[' | head -n1)"
 		fi
 		list_devices
 		;;
