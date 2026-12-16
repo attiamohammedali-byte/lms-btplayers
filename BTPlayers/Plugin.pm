@@ -32,6 +32,7 @@ $prefs->init({
 	outputTemplate    => 'bluealsa:DEV=%MAC%,PROFILE=a2dp',
 	alsaParams        => '200:4::0',
 	rates             => '44100,48000',
+	autoRate          => 1,         # pin squeezelite to the BlueALSA link rate once known
 	idleClose         => 10,
 	alwaysOn          => 1,
 	autoConnect       => 1,
@@ -207,7 +208,9 @@ sub _parseStatus {
 	for my $line (split /\n/, $text) {
 		if ($line =~ /^DEV\|([0-9A-F:]{17})\|(\w*)\|(\w*)\|(\w*)\|([^|]*)\|(\w*)\|(.*)$/i) {
 			my $mac = uc $1;
+			my $oldRate = $bt{$mac} && $bt{$mac}->{connected} ? $bt{$mac}->{rate} : undef;
 			$bt{$mac} = {
+				rate      => ($4 eq 'yes' ? $oldRate : undef),
 				paired    => $2 eq 'yes',
 				trusted   => $3 eq 'yes',
 				connected => $4 eq 'yes',
@@ -216,6 +219,9 @@ sub _parseStatus {
 				name      => $7,
 			};
 			$seen{$mac} = 1;
+		}
+		elsif ($line =~ /^RATE\|([0-9A-F:]{17})\|(\d+)$/i) {
+			$bt{uc $1}->{rate} = $2 if $bt{uc $1};
 		}
 		elsif ($line =~ /^DIAG\|([^|]+)\|(.*)$/) {
 			$diag{$1} = $2;
@@ -323,7 +329,13 @@ sub _playerCmd {
 
 	# fixed rates skip squeezelite's startup device check, so the player can stay
 	# registered while the speaker is off; anything else is resampled by soxr.
-	if (my $rates = $prefs->get('rates')) {
+	# BlueALSA runs the link at one fixed rate: squeezelite must open exactly that
+	# rate (ALSA rejects any other with EINVAL) and resample everything else.
+	my $linkRate = $bt{$mac} && $bt{$mac}->{rate};
+	if ($prefs->get('autoRate') && $linkRate && !$dev->{output}) {
+		push @cmd, '-r', "$linkRate-$linkRate", '-R', 'hE';
+	}
+	elsif (my $rates = $prefs->get('rates')) {
 		push @cmd, '-r', $rates, '-R', 'hE';
 	}
 
@@ -433,6 +445,7 @@ sub state {
 			playerName=> $dev ? $dev->{name} : '',
 			output    => $dev ? $dev->{output} : '',
 			running   => ($p && $p->{proc} && $p->{proc}->alive) ? 1 : 0,
+			rate      => $s->{rate},
 			log       => _logFile($mac),
 		};
 		if ($s->{paired} || $dev) { push @known, $row } else { push @discovered, $row }

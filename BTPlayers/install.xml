@@ -3,7 +3,7 @@
 	<id>3c1f7a52-6a1e-4c55-9b7e-2f6db7e1b0a1</id>
 	<name>PLUGIN_BTPLAYERS</name>
 	<module>Plugins::BTPlayers::Plugin</module>
-	<version>1.0.2</version>
+	<version>1.0.3</version>
 	<description>PLUGIN_BTPLAYERS_DESC</description>
 	<creator>BTPlayers contributors</creator>
 	<category>hardware</category>

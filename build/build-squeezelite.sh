@@ -10,6 +10,9 @@ SRC=$(readlink -f "$1"); OUT=$(readlink -f "$2"); shift 2
 ARCHES=${*:-"x86_64 aarch64 armhf"}
 WORK=$(readlink -f "${WORK:-$PWD/work}")
 ZIG="python3 -m ziglang"
+# a real libasound.so.2 (any arch) supplies the symbol version of each function
+REF_ASOUND=${REF_ASOUND:-$(ls /usr/lib/*/libasound.so.2 /usr/lib/libasound.so.2 2>/dev/null | head -n1 || true)}
+[ -n "$REF_ASOUND" ] || { echo "need libasound.so.2 (apt install libasound2t64)"; exit 1; }
 JOBS=$(nproc)
 
 for ARCH in $ARCHES; do
@@ -59,10 +62,12 @@ EOF
   SRCS="main.c slimproto.c buffer.c stream.c utils.c output.c output_alsa.c output_pa.c output_stdout.c output_pack.c output_pulse.c decode.c flac.c pcm.c vorbis.c mpg.c faad.c dsd.c dop.c dsd2pcm/dsd2pcm.c process.c resample.c"
   OBJS=""
   for f in $SRCS; do o=$S/$(basename ${f%.c}).o; $W/bin/cc $CFLAGS -c $S/$f -o $o; OBJS="$OBJS $o"; done
-  # stub libasound with every snd_* symbol squeezelite references
-  $ZIG ld.lld --version >/dev/null 2>&1 || true
-  nm -u $OBJS 2>/dev/null | awk '/ U snd_/{print $2}' | sort -u | sed 's/.*/void &(void){}/' > $W/asound-stub.c
-  $W/bin/cc -shared -fPIC -Wl,-soname,libasound.so.2 -o $W/libasound.so $W/asound-stub.c
+  # stub libasound with every snd_* symbol squeezelite references, carrying the
+  # same symbol versions as the real library: without them the loader binds to
+  # the old ALSA_0.9 ABI of the hw_params get/set_near functions.
+  nm -u $OBJS 2>/dev/null | awk '/ U snd_/{print $2}' | sort -u > $W/asound-syms.txt
+  python3 -I "$(dirname "$(readlink -f "$0")")/gen-asound-stub.py" "$REF_ASOUND" $W/asound-syms.txt $W/asound-stub.c $W/asound.map
+  $W/bin/cc -shared -fPIC -Wl,-soname,libasound.so.2 -Wl,--version-script=$W/asound.map -o $W/libasound.so $W/asound-stub.c
   $W/bin/cc -s -o $W/squeezelite.bin $OBJS -L$W -L$P/lib \
      -lFLAC -lvorbisfile -lvorbis -logg -lfaad -lmpg123 -lsoxr -lasound -lpthread -lm -lrt -ldl
   mkdir -p $OUT/$ARCH

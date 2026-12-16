@@ -20,7 +20,7 @@ sub page {
 }
 
 sub prefs {
-	return ($prefs, qw(backend outputTemplate alsaParams rates idleClose alwaysOn autoConnect
+	return ($prefs, qw(backend outputTemplate alsaParams rates autoRate idleClose alwaysOn autoConnect
 		reconnectInterval powerOffDisconnect pollInterval server extraOpts binary debugLevel));
 }
 

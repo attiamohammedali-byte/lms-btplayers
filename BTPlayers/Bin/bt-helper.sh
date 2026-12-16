@@ -41,6 +41,22 @@ session() {
 	} | "$BTCTL" 2>&1 | sed -e 's/\x1b\[[0-9;]*[a-zA-Z]//g' -e 's/\r//g' -e 's/\x01\|\x02//g' | grep -v '^\s*$'
 }
 
+# sample rate of the device's BlueALSA A2DP playback PCM (bluez-alsa 4.0: "Sampling", 4.1+: "Rate")
+ba_rate() {
+	command -v dbus-send >/dev/null 2>&1 || return 1
+	under=$(echo "$1" | tr ':' '_')
+	for h in 0 1 2 3; do
+		for prop in Rate Sampling; do
+			out=$(dbus-send --system --print-reply --reply-timeout=2000 --dest=org.bluealsa \
+				"/org/bluealsa/hci$h/dev_$under/a2dpsrc/sink" org.freedesktop.DBus.Properties.Get \
+				string:org.bluealsa.PCM1 "string:$prop" 2>/dev/null) || continue
+			r=$(echo "$out" | sed -n 's/.*uint32 \([0-9]*\).*/\1/p' | head -n1)
+			[ -n "$r" ] && { echo "$r"; return 0; }
+		done
+	done
+	return 1
+}
+
 info_line() {
 	mac=$1
 	info=$(btc info "$mac")
@@ -50,6 +66,7 @@ info_line() {
 	# devices offering A2DP sink (0000110b) can play audio
 	if echo "$info" | grep -qi '0000110b'; then audio=yes; else audio=no; fi
 	echo "DEV|$mac|${paired:-no}|${trusted:-no}|${connected:-no}|${icon:-}|$audio|$name"
+	if [ "$connected" = yes ] && r=$(ba_rate "$mac"); then echo "RATE|$mac|$r"; fi
 }
 
 list_devices() {

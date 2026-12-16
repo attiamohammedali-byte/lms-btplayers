@@ -44,7 +44,7 @@
 				<td><b>[% d.name | html %]</b><br><small>[% d.mac %]</small></td>
 				<td>
 					[% IF d.connected %]<span class="btp-on">[% "PLUGIN_BTPLAYERS_CONNECTED" | string %]</span>[% ELSIF d.paired %]<span class="btp-off">[% "PLUGIN_BTPLAYERS_PAIRED" | string %]</span>[% ELSE %]<span class="btp-off">[% "PLUGIN_BTPLAYERS_NOTPAIRED" | string %]</span>[% END %]
-					<br><small>[% IF d.running %]player running[% ELSE %]player stopped[% END %]</small>
+					<br><small>[% IF d.running %]player running[% ELSE %]player stopped[% END %][% IF d.rate %] &middot; link [% d.rate / 1000 %] kHz[% END %]</small>
 				</td>
 				<td><input type="text" class="stdedit" size="18" name="dev_name_[% d.mac %]" value="[% d.playerName | html %]" placeholder="[% d.name | html %]"></td>
 				<td><input type="text" class="stdedit" size="26" name="dev_output_[% d.mac %]" value="[% d.output | html %]" placeholder="[% "PLUGIN_BTPLAYERS_DEFAULT" | string %]"></td>
@@ -111,7 +111,9 @@
 	[% WRAPPER setting title="PLUGIN_BTPLAYERS_SQUEEZELITE" desc="PLUGIN_BTPLAYERS_SQUEEZELITE_DESC" %]
 		<table class="btp-diag">
 			<tr><td>-a ALSA params</td><td><input type="text" class="stdedit" size="16" name="pref_alsaParams" value="[% prefs.pref_alsaParams | html %]"></td></tr>
-			<tr><td>-r rates</td><td><input type="text" class="stdedit" size="16" name="pref_rates" value="[% prefs.pref_rates | html %]"></td></tr>
+			<tr><td>-r rates</td><td><input type="text" class="stdedit" size="16" name="pref_rates" value="[% prefs.pref_rates | html %]">
+				<input type="checkbox" class="stdedit" name="pref_autoRate" id="autoRate" value="1" [% IF prefs.pref_autoRate %]checked[% END %]>
+				<label for="autoRate">[% "PLUGIN_BTPLAYERS_AUTORATE" | string %]</label></td></tr>
 			<tr><td>-C idle close (s)</td><td><input type="text" class="stdedit" size="5" name="pref_idleClose" value="[% prefs.pref_idleClose | html %]"></td></tr>
 			<tr><td>-s server</td><td><input type="text" class="stdedit" size="16" name="pref_server" value="[% prefs.pref_server | html %]"></td></tr>
 			<tr><td>-d log level</td><td><input type="text" class="stdedit" size="16" name="pref_debugLevel" value="[% prefs.pref_debugLevel | html %]" placeholder="output=info"></td></tr>

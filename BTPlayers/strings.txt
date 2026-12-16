@@ -132,3 +132,6 @@ PLUGIN_BTPLAYERS_BINARY
 
 PLUGIN_BTPLAYERS_BUNDLED
 	EN	bundled (automatic)
+
+PLUGIN_BTPLAYERS_AUTORATE
+	EN	use the speaker's BlueALSA link rate when connected (recommended)

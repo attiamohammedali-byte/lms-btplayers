@@ -4,15 +4,15 @@
 		<title lang="EN">Bluetooth Players repository</title>
 	</details>
 	<plugins>
-		<plugin name="BTPlayers" version="1.0.2" minTarget="8.0" maxTarget="*" target="unix">
+		<plugin name="BTPlayers" version="1.0.3" minTarget="8.0" maxTarget="*" target="unix">
 			<title lang="EN">Bluetooth Players</title>
 			<desc lang="EN">Pair Bluetooth speakers and headphones from the LMS web UI and use each one as a Squeezebox player. Bundles self-contained squeezelite builds for x86_64, aarch64 and armhf (Raspberry Pi). Needs Linux with BlueZ plus BlueALSA or PulseAudio/PipeWire.</desc>
-			<changes lang="EN">1.0.2: clear D-Bus connection diagnostics (shows the actual error and likely cause).</changes>
+			<changes lang="EN">1.0.3: fixes no audio over BlueALSA ("unable to set hw params: Invalid argument") - squeezelite rebuilt against the current ALSA ABI, and players now follow the speaker Bluetooth link sample rate.</changes>
 			<category>hardware</category>
 			<creator>BTPlayers contributors</creator>
 			<email></email>
-			<url>https://raw.githubusercontent.com/attiamohammedali-byte/lms-btplayers/main/dist/BTPlayers-1.0.2.zip</url>
-			<sha>a8b08b70175a45e924db5039fc5b76c58dc73c3c</sha>
+			<url>https://raw.githubusercontent.com/attiamohammedali-byte/lms-btplayers/main/dist/BTPlayers-1.0.3.zip</url>
+			<sha>45d85391abd28af6332186736d7b8e5d42522b2c</sha>
 		</plugin>
 	</plugins>
 </extensions>
