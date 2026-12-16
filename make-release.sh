@@ -28,7 +28,7 @@ cat > dist/repo.xml <<EOF
 		<plugin name="BTPlayers" version="$VERSION" minTarget="8.0" maxTarget="*" target="unix">
 			<title lang="EN">Bluetooth Players</title>
 			<desc lang="EN">Pair Bluetooth speakers and headphones from the LMS web UI and use each one as a Squeezebox player. Bundles self-contained squeezelite builds for x86_64, aarch64 and armhf (Raspberry Pi). Needs Linux with BlueZ plus BlueALSA or PulseAudio/PipeWire.</desc>
-			<changes lang="EN">1.0.3: fixes no audio over BlueALSA ("unable to set hw params: Invalid argument") - squeezelite rebuilt against the current ALSA ABI, and players now follow the speaker Bluetooth link sample rate.</changes>
+			<changes lang="EN">1.1.0: remote Bluetooth hosts - run btplayers-agent on a small board (ODROID XU4, Raspberry Pi) near the speakers and manage its players from this page. Remembers each speaker link rate.</changes>
 			<category>hardware</category>
 			<creator>BTPlayers contributors</creator>
 			<email></email>

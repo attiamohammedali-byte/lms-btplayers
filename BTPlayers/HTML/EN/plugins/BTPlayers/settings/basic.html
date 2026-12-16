@@ -6,26 +6,39 @@
 	.btp-table td { padding: 4px 10px 4px 0; vertical-align: middle; }
 	.btp-on  { color: #2a8a2a; font-weight: bold; }
 	.btp-off { color: #999; }
+	.btp-err { color: #c33; font-weight: bold; }
 	.btp-log { max-height: 220px; overflow: auto; background: rgba(127,127,127,.12); padding: 6px; font-size: 11px; white-space: pre-wrap; margin: 4px 0; }
 	.btp-diag td { padding: 1px 12px 1px 0; }
 	.btp-busy { font-style: italic; }
+	.btp-host { margin: 14px 0 4px; padding-top: 6px; border-top: 2px solid rgba(127,127,127,.4); font-size: 1.15em; font-weight: bold; }
+	details > summary { cursor: pointer; }
 </style>
 
-	[% WRAPPER setting title="PLUGIN_BTPLAYERS_STATUS" desc="PLUGIN_BTPLAYERS_STATUS_DESC" %]
-		<table class="btp-diag">
-			<tr><td>[% "PLUGIN_BTPLAYERS_CONTROLLER" | string %]</td><td>[% c = bt.ctrl.split('\|'); c.0 | html %][% IF c.1 %] &middot; powered: [% c.1 | html %][% END %]</td></tr>
-			[% FOREACH k = bt.diag.keys.sort %]
-			<tr><td>[% k | html %]</td><td>[% bt.diag.$k | html %]</td></tr>
-			[% END %]
-			<tr><td>squeezelite</td><td>[% bt.binary | html %]</td></tr>
-			<tr><td>arch</td><td>[% bt.arch | html %]</td></tr>
-		</table>
-		<input type="submit" class="stdclick" name="btaction_refresh" value="[% "PLUGIN_BTPLAYERS_REFRESH" | string %]">
-		<input type="submit" class="stdclick" name="btaction_power" value="[% "PLUGIN_BTPLAYERS_POWER_ON" | string %]">
+[% FOREACH h = bt.hosts %]
+	<div class="btp-host">[% h.name | html %] [% IF h.remote %]<small>(remote agent [% h.id | html %])</small>[% END %]</div>
+
+	[% WRAPPER setting title="PLUGIN_BTPLAYERS_STATUS" desc="" %]
+		[% IF h.error %]<div class="btp-err">[% h.error | html %]</div>[% END %]
+		<details>
+			<summary>[% c = h.ctrl.split('\|') %]
+				[% "PLUGIN_BTPLAYERS_CONTROLLER" | string %]: [% c.0 | html %][% IF c.1 %] &middot; powered: [% c.1 | html %][% END %]
+				[% IF h.diag.dbus && h.diag.dbus.match('ERROR') %] &middot; <span class="btp-err">D-Bus error</span>[% END %]
+			</summary>
+			<table class="btp-diag">
+				[% FOREACH k = h.diag.keys.sort %]
+				<tr><td>[% k | html %]</td><td>[% h.diag.$k | html %]</td></tr>
+				[% END %]
+				<tr><td>squeezelite</td><td>[% h.binary | html %]</td></tr>
+				<tr><td>arch</td><td>[% h.arch | html %]</td></tr>
+				[% IF h.remote %]<tr><td>LMS address for players</td><td>[% h.lmsAddress | html %]</td></tr>[% END %]
+			</table>
+		</details>
+		<input type="submit" class="stdclick" name="btaction|refresh|[% h.id %]" value="[% "PLUGIN_BTPLAYERS_REFRESH" | string %]">
+		<input type="submit" class="stdclick" name="btaction|power|[% h.id %]" value="[% "PLUGIN_BTPLAYERS_POWER_ON" | string %]">
 	[% END %]
 
 	[% WRAPPER setting title="PLUGIN_BTPLAYERS_DEVICES" desc="PLUGIN_BTPLAYERS_DEVICES_DESC" %]
-		[% IF bt.known.size %]
+		[% IF h.known.size %]
 		<table class="btp-table">
 			<tr>
 				<th>[% "PLUGIN_BTPLAYERS_ENABLED" | string %]</th>
@@ -35,28 +48,28 @@
 				<th>[% "PLUGIN_BTPLAYERS_OUTPUT" | string %]</th>
 				<th></th>
 			</tr>
-			[% FOREACH d = bt.known %]
+			[% FOREACH d = h.known %]
 			<tr>
 				<td>
-					<input type="hidden" name="dev_list" value="[% d.mac %]">
-					<input type="checkbox" name="dev_enabled_[% d.mac %]" value="1" [% IF d.enabled %]checked[% END %]>
+					<input type="hidden" name="dev_list" value="[% d.key | html %]">
+					<input type="checkbox" name="dev_enabled_[% d.key | html %]" value="1" [% IF d.enabled %]checked[% END %]>
 				</td>
 				<td><b>[% d.name | html %]</b><br><small>[% d.mac %]</small></td>
 				<td>
 					[% IF d.connected %]<span class="btp-on">[% "PLUGIN_BTPLAYERS_CONNECTED" | string %]</span>[% ELSIF d.paired %]<span class="btp-off">[% "PLUGIN_BTPLAYERS_PAIRED" | string %]</span>[% ELSE %]<span class="btp-off">[% "PLUGIN_BTPLAYERS_NOTPAIRED" | string %]</span>[% END %]
 					<br><small>[% IF d.running %]player running[% ELSE %]player stopped[% END %][% IF d.rate %] &middot; link [% d.rate / 1000 %] kHz[% END %]</small>
 				</td>
-				<td><input type="text" class="stdedit" size="18" name="dev_name_[% d.mac %]" value="[% d.playerName | html %]" placeholder="[% d.name | html %]"></td>
-				<td><input type="text" class="stdedit" size="26" name="dev_output_[% d.mac %]" value="[% d.output | html %]" placeholder="[% "PLUGIN_BTPLAYERS_DEFAULT" | string %]"></td>
+				<td><input type="text" class="stdedit" size="18" name="dev_name_[% d.key | html %]" value="[% d.playerName | html %]" placeholder="[% d.name | html %]"></td>
+				<td><input type="text" class="stdedit" size="22" name="dev_output_[% d.key | html %]" value="[% d.output | html %]" placeholder="[% "PLUGIN_BTPLAYERS_DEFAULT" | string %]"></td>
 				<td>
 					[% IF d.connected %]
-					<input type="submit" class="stdclick" name="btaction_disconnect_[% d.mac %]" value="[% "PLUGIN_BTPLAYERS_DISCONNECT" | string %]">
+					<input type="submit" class="stdclick" name="btaction|disconnect|[% h.id %]|[% d.mac %]" value="[% "PLUGIN_BTPLAYERS_DISCONNECT" | string %]">
 					[% ELSIF d.paired %]
-					<input type="submit" class="stdclick" name="btaction_connect_[% d.mac %]" value="[% "PLUGIN_BTPLAYERS_CONNECT" | string %]">
+					<input type="submit" class="stdclick" name="btaction|connect|[% h.id %]|[% d.mac %]" value="[% "PLUGIN_BTPLAYERS_CONNECT" | string %]">
 					[% ELSE %]
-					<input type="submit" class="stdclick" name="btaction_pair_[% d.mac %]" value="[% "PLUGIN_BTPLAYERS_PAIR" | string %]">
+					<input type="submit" class="stdclick" name="btaction|pair|[% h.id %]|[% d.mac %]" value="[% "PLUGIN_BTPLAYERS_PAIR" | string %]">
 					[% END %]
-					<input type="submit" class="stdclick" name="btaction_remove_[% d.mac %]" value="[% "PLUGIN_BTPLAYERS_REMOVE" | string %]" onclick="return confirm('[% "PLUGIN_BTPLAYERS_REMOVE_CONFIRM" | string | html %]');">
+					<input type="submit" class="stdclick" name="btaction|remove|[% h.id %]|[% d.mac %]" value="[% "PLUGIN_BTPLAYERS_REMOVE" | string %]" onclick="return confirm('[% "PLUGIN_BTPLAYERS_REMOVE_CONFIRM" | string | html %]');">
 				</td>
 			</tr>
 			[% END %]
@@ -67,30 +80,63 @@
 	[% END %]
 
 	[% WRAPPER setting title="PLUGIN_BTPLAYERS_DISCOVER" desc="PLUGIN_BTPLAYERS_DISCOVER_DESC" %]
-		<input type="submit" class="stdclick" name="btaction_scan" value="[% "PLUGIN_BTPLAYERS_SCAN" | string %]">
-		[% IF bt.discovered.size %]
+		<input type="submit" class="stdclick" name="btaction|scan|[% h.id %]" value="[% "PLUGIN_BTPLAYERS_SCAN" | string %]">
+		[% IF h.discovered.size %]
 		<table class="btp-table">
-			[% FOREACH d = bt.discovered %]
+			[% FOREACH d = h.discovered %]
 			<tr>
 				<td><b>[% d.name | html %]</b> <small>[% d.mac %] [% d.icon | html %]</small></td>
-				<td><input type="submit" class="stdclick" name="btaction_pair_[% d.mac %]" value="[% "PLUGIN_BTPLAYERS_PAIR" | string %]"></td>
+				<td><input type="submit" class="stdclick" name="btaction|pair|[% h.id %]|[% d.mac %]" value="[% "PLUGIN_BTPLAYERS_PAIR" | string %]"></td>
 			</tr>
 			[% END %]
 		</table>
 		[% END %]
-		[% IF bt.busy %]
-		<p class="btp-busy" id="btp-busy">[% "PLUGIN_BTPLAYERS_WORKING" | string %]: [% bt.current | html %] [% FOREACH q = bt.queued %]&middot; [% q | html %] [% END %]</p>
+		[% IF h.busy %]
+		<p class="btp-busy">[% "PLUGIN_BTPLAYERS_WORKING" | string %]: [% h.current | html %] [% FOREACH q = h.queued %]&middot; [% q | html %] [% END %]</p>
 		[% END %]
-		[% IF bt.lastAction %]
-		<div><small>[% "PLUGIN_BTPLAYERS_LASTACTION" | string %]: [% bt.lastAction | html %]</small></div>
-		[% IF bt.lastLog %]<div class="btp-log">[% bt.lastLog | html %]</div>[% END %]
+		[% IF h.lastAction %]
+		<details><summary><small>[% "PLUGIN_BTPLAYERS_LASTACTION" | string %]: [% h.lastAction | html %]</small></summary>
+		[% IF h.lastLog %]<div class="btp-log">[% h.lastLog | html %]</div>[% END %]
+		</details>
 		[% END %]
+	[% END %]
+[% END %]
+
+	<div class="btp-host">[% "PLUGIN_BTPLAYERS_HOSTS" | string %]</div>
+
+	[% WRAPPER setting title="PLUGIN_BTPLAYERS_LOCAL" desc="PLUGIN_BTPLAYERS_LOCAL_DESC" %]
+		<input type="checkbox" class="stdedit" name="pref_localEnabled" id="localEnabled" value="1" [% IF prefs.pref_localEnabled %]checked[% END %]>
+		<label for="localEnabled">[% "PLUGIN_BTPLAYERS_LOCAL_ON" | string %]</label>
+	[% END %]
+
+	[% WRAPPER setting title="PLUGIN_BTPLAYERS_REMOTES" desc="PLUGIN_BTPLAYERS_REMOTES_DESC" %]
+		<table class="btp-table">
+			<tr><th>[% "PLUGIN_BTPLAYERS_AGENT_ADDRESS" | string %]</th><th>[% "PLUGIN_BTPLAYERS_AGENT_TOKEN" | string %]</th><th>[% "PLUGIN_BTPLAYERS_AGENT_NAME" | string %]</th><th>[% "PLUGIN_BTPLAYERS_REMOVE" | string %]</th></tr>
+			[% i = 0 %]
+			[% FOREACH r = bt.remotes %]
+			<tr>
+				<td><input type="text" class="stdedit" size="22" name="remote_url_[% i %]" value="[% r.url | html %]"></td>
+				<td><input type="password" class="stdedit" size="26" name="remote_token_[% i %]" value="[% r.token | html %]"></td>
+				<td><input type="text" class="stdedit" size="14" name="remote_name_[% i %]" value="[% r.name | html %]"></td>
+				<td><input type="checkbox" name="remote_delete_[% i %]" value="1"></td>
+			</tr>
+			[% i = i + 1 %]
+			[% END %]
+			<tr>
+				<td><input type="text" class="stdedit" size="22" name="remote_url_[% i %]" value="" placeholder="xu4.local:9876"></td>
+				<td><input type="password" class="stdedit" size="26" name="remote_token_[% i %]" value="" placeholder="token from install-agent.sh"></td>
+				<td><input type="text" class="stdedit" size="14" name="remote_name_[% i %]" value="" placeholder="Living room"></td>
+				<td></td>
+			</tr>
+		</table>
+		[% "PLUGIN_BTPLAYERS_REMOTESERVER" | string %]
+		<input type="text" class="stdedit" size="16" name="pref_remoteServer" value="[% prefs.pref_remoteServer | html %]" placeholder="automatic">
 	[% END %]
 
 	[% WRAPPER setting title="PLUGIN_BTPLAYERS_BACKEND" desc="PLUGIN_BTPLAYERS_BACKEND_DESC" %]
 		<select class="stdedit" name="pref_backend">
 			<option value="bluealsa" [% IF prefs.pref_backend == 'bluealsa' %]selected[% END %]>BlueALSA (bluez-alsa) &ndash; recommended</option>
-			<option value="pulse"    [% IF prefs.pref_backend == 'pulse' %]selected[% END %]>PulseAudio / PipeWire</option>
+			<option value="pulse"    [% IF prefs.pref_backend == 'pulse' %]selected[% END %]>PulseAudio / PipeWire (this server only)</option>
 			<option value="custom"   [% IF prefs.pref_backend == 'custom' %]selected[% END %]>[% "PLUGIN_BTPLAYERS_CUSTOM" | string %]</option>
 		</select>
 		<br><input type="text" class="stdedit" size="45" name="pref_outputTemplate" value="[% prefs.pref_outputTemplate | html %]">
@@ -115,7 +161,7 @@
 				<input type="checkbox" class="stdedit" name="pref_autoRate" id="autoRate" value="1" [% IF prefs.pref_autoRate %]checked[% END %]>
 				<label for="autoRate">[% "PLUGIN_BTPLAYERS_AUTORATE" | string %]</label></td></tr>
 			<tr><td>-C idle close (s)</td><td><input type="text" class="stdedit" size="5" name="pref_idleClose" value="[% prefs.pref_idleClose | html %]"></td></tr>
-			<tr><td>-s server</td><td><input type="text" class="stdedit" size="16" name="pref_server" value="[% prefs.pref_server | html %]"></td></tr>
+			<tr><td>-s server (this server's players)</td><td><input type="text" class="stdedit" size="16" name="pref_server" value="[% prefs.pref_server | html %]"></td></tr>
 			<tr><td>-d log level</td><td><input type="text" class="stdedit" size="16" name="pref_debugLevel" value="[% prefs.pref_debugLevel | html %]" placeholder="output=info"></td></tr>
 			<tr><td>[% "PLUGIN_BTPLAYERS_EXTRA" | string %]</td><td><input type="text" class="stdedit" size="30" name="pref_extraOpts" value="[% prefs.pref_extraOpts | html %]"></td></tr>
 			<tr><td>[% "PLUGIN_BTPLAYERS_BINARY" | string %]</td><td><input type="text" class="stdedit" size="30" name="pref_binary" value="[% prefs.pref_binary | html %]" placeholder="[% "PLUGIN_BTPLAYERS_BUNDLED" | string %]"></td></tr>

@@ -21,6 +21,31 @@ sudo systemctl restart lyrionmusicserver            # or logitechmediaserver on 
 
 On Raspberry Pi OS Bookworm with PipeWire, either choose the PulseAudio/PipeWire backend and run LMS as your desktop user, or switch to BlueALSA.
 
+## Remote Bluetooth hosts (ODROID XU4, Raspberry Pi, …)
+
+Bluetooth only reaches about 10 m, so speakers often live in rooms away from the server. Put a small Linux board with a Bluetooth adapter near them and run **btplayers-agent** on it. Its speakers become LMS players too, and you manage them from the same plugin page. You can add as many hosts as you like.
+
+```
+LMS (any machine, Docker is fine) ── HTTP :9876 ──▶ XU4: btplayers-agent ─▶ bluetoothctl / BlueALSA
+        ▲                                                │
+        └──────────── slimproto :3483 ◀──── squeezelite (one per speaker)
+```
+
+1. On the board, flash a **minimal** (no desktop) Debian-based image. For the XU4, use Armbian Minimal (Debian 13). Plug the USB Bluetooth dongle into the **USB 2.0 port**, because USB 3.0 interferes with 2.4 GHz.
+2. Install the agent:
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/attiamohammedali-byte/lms-btplayers/main/agent/install-agent.sh | sudo sh
+   ```
+   This installs bluez, BlueALSA and the right squeezelite build (armhf on the XU4), creates a `btplayers` service, and prints an **address and token**.
+3. In LMS, go to *Settings → Advanced → Bluetooth Players → Remote hosts*. Enter the address and token, give it a name, and click *Apply*. A new section for that host appears. Use **Scan** and then **Pair** there.
+4. If LMS only uses remote hosts, untick *Use this server's Bluetooth*. On Docker you then don't need the D-Bus mount, the AppArmor option or `custom-init.sh` at all.
+
+Notes:
+* The agent keeps its players running when LMS restarts. Removing a device, or the whole host, stops them.
+* Remote players connect to LMS on port 3483. The plugin uses the address the agent sees LMS connecting from. If that's wrong (VPN, unusual NAT), set *LMS address remote players connect to*.
+* Agent logs: `journalctl -u btplayers-agent -f`. Player logs: `/var/log/btplayers/`.
+* The agent only accepts the plugin's Bluetooth actions, and only when the request carries the token. Keep port 9876 on your LAN.
+
 ## Docker (lmscommunity/lyrionmusicserver)
 
 BlueZ and BlueALSA run on the **host**. The container reaches them through the host's system D-Bus, and the bundled squeezelite plays through the BlueALSA ALSA plugin. No `/dev/snd` and no privileged mode are needed.

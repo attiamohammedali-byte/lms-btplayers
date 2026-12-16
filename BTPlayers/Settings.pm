@@ -20,8 +20,8 @@ sub page {
 }
 
 sub prefs {
-	return ($prefs, qw(backend outputTemplate alsaParams rates autoRate idleClose alwaysOn autoConnect
-		reconnectInterval powerOffDisconnect pollInterval server extraOpts binary debugLevel));
+	return ($prefs, qw(localEnabled backend outputTemplate alsaParams rates autoRate idleClose alwaysOn autoConnect
+		reconnectInterval powerOffDisconnect pollInterval server remoteServer extraOpts binary debugLevel));
 }
 
 sub handler {
@@ -29,43 +29,64 @@ sub handler {
 
 	my $plugin = 'Plugins::BTPlayers::Plugin';
 
-	# buttons: btaction_<verb> or btaction_<verb>_<MAC>
-	for my $key (grep { /^btaction_/ } keys %$params) {
-		my ($verb, $mac) = $key =~ /^btaction_(scan|pair|connect|disconnect|remove|power|refresh)(?:_(.+))?$/ or next;
+	if ($params->{saveSettings}) {
+		# remote hosts: remote_url_N / remote_token_N / remote_name_N / remote_delete_N
+		my @remotes;
+		for my $i (0 .. 20) {
+			my $url = $params->{"remote_url_$i"};
+			next unless defined $url && $url =~ /\S/;
+			next if $params->{"remote_delete_$i"};
+			my $id = $plugin->hostIdFromUrl($url);
+			if (!$id) {
+				$params->{warning} .= "Invalid agent address: $url<br>";
+				next;
+			}
+			(my $token = $params->{"remote_token_$i"} // '') =~ s/\s+//g;
+			(my $name  = $params->{"remote_name_$i"}  // '') =~ s/^\s+|\s+$//g;
+			push @remotes, { url => $id, token => $token, name => $name };
+		}
+		$prefs->set('remotes', \@remotes);
 
-		if ($verb eq 'scan')      { $plugin->queueAction('scan', 20) }
-		elsif ($verb eq 'power')  { $plugin->queueAction('power', 'on') }
-		elsif ($verb eq 'refresh'){ }
-		elsif ($mac && $mac =~ $MAC) {
+		# per-device settings
+		my $devices = $prefs->get('devices') || {};
+		my @keys = ref $params->{dev_list} ? @{$params->{dev_list}} : ($params->{dev_list} || ());
+
+		for my $key (@keys) {
+			my ($host, $mac) = Plugins::BTPlayers::Plugin::splitKey($key);
+			next unless $mac =~ $MAC;
+			$key = Plugins::BTPlayers::Plugin::devKey($host, $mac);
+			my $dev = $devices->{$key} || {};
+			$dev->{enabled} = $params->{"dev_enabled_$key"} ? 1 : 0;
+			($dev->{name}   = $params->{"dev_name_$key"}   // '') =~ s/^\s+|\s+$//g;
+			($dev->{output} = $params->{"dev_output_$key"} // '') =~ s/^\s+|\s+$//g;
+			$devices->{$key} = $dev;
+		}
+		$prefs->set('devices', $devices);
+	}
+
+	# buttons: btaction|<verb>|<host>[|<MAC>]
+	for my $param (grep { /^btaction\|/ } keys %$params) {
+		my (undef, $verb, $host, $mac) = split /\|/, $param;
+		next unless $verb && $host;
+
+		if    ($verb eq 'scan')    { $plugin->queueAction($host, 'scan', 20) }
+		elsif ($verb eq 'power')   { $plugin->queueAction($host, 'power', 'on') }
+		elsif ($verb eq 'refresh') { }
+		elsif ($verb =~ /^(pair|connect|disconnect|remove)$/ && $mac && $mac =~ $MAC) {
 			$mac = uc $mac;
+			my $key = Plugins::BTPlayers::Plugin::devKey($host, $mac);
+			my $devices = $prefs->get('devices') || {};
 			if ($verb eq 'pair') {
 				# a freshly paired device becomes a player right away
-				my $devices = $prefs->get('devices') || {};
-				$devices->{$mac} ||= { enabled => 1 };
+				$devices->{$key} ||= { enabled => 1 };
 				$prefs->set('devices', $devices);
 			}
 			elsif ($verb eq 'remove') {
-				my $devices = $prefs->get('devices') || {};
-				delete $devices->{$mac};
+				delete $devices->{$key};
 				$prefs->set('devices', $devices);
 			}
-			$plugin->queueAction($verb, $mac);
+			$plugin->queueAction($host, $verb, $mac);
 		}
-	}
-
-	# per-device settings
-	if ($params->{saveSettings}) {
-		my $devices = $prefs->get('devices') || {};
-		my @macs = ref $params->{dev_list} ? @{$params->{dev_list}} : ($params->{dev_list} || ());
-
-		for my $mac (grep { $_ =~ $MAC } map { uc } @macs) {
-			my $dev = $devices->{$mac} || {};
-			$dev->{enabled} = $params->{"dev_enabled_$mac"} ? 1 : 0;
-			($dev->{name}   = $params->{"dev_name_$mac"}   // '') =~ s/^\s+|\s+$//g;
-			($dev->{output} = $params->{"dev_output_$mac"} // '') =~ s/^\s+|\s+$//g;
-			$devices->{$mac} = $dev;
-		}
-		$prefs->set('devices', $devices);
 	}
 
 	$plugin->refreshNow;

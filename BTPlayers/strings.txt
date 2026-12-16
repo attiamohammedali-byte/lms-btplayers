@@ -8,7 +8,7 @@ PLUGIN_BTPLAYERS_STATUS
 	EN	Bluetooth status
 
 PLUGIN_BTPLAYERS_STATUS_DESC
-	EN	What the plugin found on this machine. LMS needs access to BlueZ and the audio system: on Debian/Raspberry Pi OS add the server user to the bluetooth and audio groups (sudo usermod -aG bluetooth,audio squeezeboxserver) and restart LMS.
+	EN	What the plugin found on this host.
 
 PLUGIN_BTPLAYERS_CONTROLLER
 	EN	Controller
@@ -135,3 +135,33 @@ PLUGIN_BTPLAYERS_BUNDLED
 
 PLUGIN_BTPLAYERS_AUTORATE
 	EN	use the speaker's BlueALSA link rate when connected (recommended)
+
+PLUGIN_BTPLAYERS_HOSTS
+	EN	Bluetooth hosts
+
+PLUGIN_BTPLAYERS_LOCAL
+	EN	This server
+
+PLUGIN_BTPLAYERS_LOCAL_DESC
+	EN	Use the Bluetooth adapter of the machine LMS runs on. Turn this off if speakers are only connected to remote hosts.
+
+PLUGIN_BTPLAYERS_LOCAL_ON
+	EN	Use this server's Bluetooth
+
+PLUGIN_BTPLAYERS_REMOTES
+	EN	Remote hosts
+
+PLUGIN_BTPLAYERS_REMOTES_DESC
+	EN	Small Linux boxes (e.g. an ODROID or Raspberry Pi) near your speakers, running btplayers-agent (see agent/install-agent.sh in the plugin's repository). Their speakers become LMS players too. Enter the address and the token printed by the installer, then click Apply. To remove one, tick its box and click Apply.
+
+PLUGIN_BTPLAYERS_AGENT_ADDRESS
+	EN	Address (host:port)
+
+PLUGIN_BTPLAYERS_AGENT_TOKEN
+	EN	Token
+
+PLUGIN_BTPLAYERS_AGENT_NAME
+	EN	Name
+
+PLUGIN_BTPLAYERS_REMOTESERVER
+	EN	LMS address remote players connect to (leave empty to detect):
