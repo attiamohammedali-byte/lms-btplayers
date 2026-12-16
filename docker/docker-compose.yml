@@ -13,6 +13,8 @@ services:
       - ./config:/config:rw
       - /path/to/music:/music:ro
       - /run/dbus:/run/dbus:ro    # host system D-Bus -> BlueZ + BlueALSA
+    security_opt:
+      - apparmor:unconfined       # Docker's AppArmor profile blocks D-Bus (SELinux hosts: label:disable)
     environment:
       - HTTP_PORT=9000
       - BT_GID=112                # <- your host's bluetooth gid

@@ -40,7 +40,11 @@ BlueZ and BlueALSA run on the **host**. The container reaches them through the h
        environment:
          - BT_GID=<host bluetooth gid>
          - AUDIO_GID=29
+       security_opt:
+         - apparmor:unconfined      # SELinux hosts: label:disable
    ```
+   The `security_opt` matters because Docker's default AppArmor profile blocks D-Bus. Without it, the handshake fails with "Sender is not authorized to send message" or "An AppArmor policy prevents this sender…".
+
    `group_add:` does **not** work for this, because the image's start script resets the groups. Use the env vars.
 4. Recreate the container, then install the plugin from the repository as below.
 
@@ -74,6 +78,14 @@ build/build-squeezelite.sh src BTPlayers/Bin x86_64 aarch64 armhf
 ```
 
 ## Troubleshooting
+
+* **The speaker is connected but plays no audio, and the time counter loops back to 0:** PipeWire or PulseAudio on the host has taken the speaker, so BlueALSA can't use it (`pactl info` shows whether one is running). On the host, disable WirePlumber's Bluetooth handling:
+  ```sh
+  mkdir -p ~/.config/wireplumber/wireplumber.conf.d
+  printf 'wireplumber.profiles = {\n  main = {\n    monitor.bluez = disabled\n  }\n}\n' > ~/.config/wireplumber/wireplumber.conf.d/80-no-bluetooth.conf
+  systemctl --user restart wireplumber
+  ```
+  Then disconnect and reconnect the speaker. `bluealsa-aplay -L` should now list it.
 
 * The settings page shows what the plugin detected: the controller, bluetoothd, BlueALSA, the LMS user's groups, and the squeezelite binary it picked.
 * Each player logs to `btplayer-<mac>.log` in the LMS log folder. Set `-d` to `output=info` for more detail.
